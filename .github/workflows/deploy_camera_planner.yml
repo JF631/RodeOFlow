@@ -1,0 +1,42 @@
+name: Deploy Rig Planner to GitHub Pages
+
+on:
+  push:
+    branches: ["camera_setup_planner"]
+    paths:
+      - "docs/rig-planner/**"
+      - ".github/workflows/deploy-planner.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/rig-planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: docs/rig-planner/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/rig-planner/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
