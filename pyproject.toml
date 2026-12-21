@@ -1,6 +1,6 @@
 [project]
 name = "RodeOFlow"
-version = "0.3.0"
+version = "0.3.1"
 authors = [
   { name="Oliver Barnstedt", email="o.barnstedt@eni-g.de" },
   { name="Lam Bui", email="l.bui@eni-g.de" },
