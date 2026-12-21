@@ -99,8 +99,8 @@ function ProceduralMouse() {
         </mesh>
       ))}
 
-      {/* Shift mouse up so paws rest directly on y = 0 */}
-      <group position={[0, 0.19, 0]}>
+      {/* (~81 mm nose-rump) and paws seated on y = 0 */}
+      <group position={[0, 0.285, 0]} scale={[1.5, 1.5, 1.35]}>
         {/* Compact torso (~54 mm nose-to-rump in scene scale: 1 unit = 100 mm) */}
         <mesh position={[-0.13, -0.055, 0]} rotation={[0, 0, Math.PI / 2 + 0.08]} scale={[0.96, 1.0, 0.92]}>
           <capsuleGeometry args={[0.102, 0.14, 12, 24]} />
@@ -209,7 +209,6 @@ function CameraRig3D({
   elevationDeg,
   azimuthDeg,
   fovMm,
-  rightAngleCables,
 }: {
   label: string;
   color: string;
@@ -219,7 +218,6 @@ function CameraRig3D({
   elevationDeg: number;
   azimuthDeg: number;
   fovMm: number;
-  rightAngleCables: boolean;
 }) {
   const lensLength = 0.36;
   const lensCenterZ = lensLength / 2; // front glass sits exactly at local z = 0
@@ -237,7 +235,6 @@ function CameraRig3D({
   }, [metrics.estimatedFrontClearanceMm, elevationDeg, azimuthDeg, target]);
 
   const fovHalf = mmToScene(fovMm / 2);
-  const cableLen = mmToScene(rightAngleCables ? 20 : 65);
   const heightAboveBeltMm = position.y * 100;
 
   return (
@@ -252,12 +249,6 @@ function CameraRig3D({
       <mesh position={[0, 0, lensLength + 0.215]}>
         <boxGeometry args={[0.29, 0.29, 0.43]} />
         <meshStandardMaterial color="#1f2937" metalness={0.5} roughness={0.4} />
-      </mesh>
-
-      {/* Rear cable clearance box */}
-      <mesh position={[0, 0, lensLength + 0.43 + cableLen / 2]}>
-        <boxGeometry args={[0.16, 0.16, cableLen]} />
-        <meshStandardMaterial color="#f59e0b" transparent opacity={0.35} />
       </mesh>
 
       {/* Translucent FOV cone: tip at lens front (z = 0), base at target plane (z = -clearance) */}
@@ -280,7 +271,7 @@ function CameraRig3D({
             fontFamily: 'system-ui, sans-serif',
           }}
         >
-          {label} ({fps} fps · {metrics.estimatedFrontClearanceMm.toFixed(0)} mm WD · {heightAboveBeltMm.toFixed(0)} mm H)
+          {label} ({fps} fps · {metrics.estimatedFrontClearanceMm.toFixed(0)} mm WD · {heightAboveBeltMm.toFixed(0)} mm elevated)
         </div>
       </Html>
     </group>
@@ -333,7 +324,7 @@ function CameraInlays({
     const faceY = size.height - INLAY_PAD - INLAY_H;
     const faceT = computeCameraTransform(
       faceM.estimatedFrontClearanceMm,
-      [0.12, 0.21, 0],
+      [0.18, 0.31, 0],
       state.face.elevationDeg,
       state.face.azimuthDeg
     );
@@ -354,7 +345,7 @@ function CameraInlays({
     const bodyY = faceY - INLAY_GAP - INLAY_H;
     const bodyT = computeCameraTransform(
       bodyM.estimatedFrontClearanceMm,
-      [-0.13, 0.14, 0],
+      [-0.20, 0.20, 0],
       state.body.elevationDeg,
       state.body.azimuthDeg
     );
@@ -398,7 +389,7 @@ function RigScene({
 
       {/* 2P Objective Cone */}
       {state.modality === 'two_photon' && (
-        <group position={[0.06, 0.46, 0]}>
+        <group position={[0.09, 0.58, 0]}>
           <mesh>
             <cylinderGeometry args={[0.07, 0.03, 0.26, 24]} />
             <meshStandardMaterial color="#0ea5e9" transparent opacity={0.45} metalness={0.4} />
@@ -416,11 +407,23 @@ function RigScene({
         <group name="stim-screens">
           <mesh position={[screenDist * 0.7, 0.1, -screenDist * 0.7]} rotation={[0, -Math.PI / 4, 0]}>
             <boxGeometry args={[1.4, 0.9, 0.05]} />
-            <meshStandardMaterial color="#1e293b" emissive="#0f172a" transparent opacity={0.65} />
+            <meshStandardMaterial
+              color="#64748b"
+              emissive="#38bdf8"
+              emissiveIntensity={0.35}
+              transparent
+              opacity={0.75}
+            />
           </mesh>
           <mesh position={[screenDist * 0.7, 0.1, screenDist * 0.7]} rotation={[0, Math.PI / 4, 0]}>
             <boxGeometry args={[1.4, 0.9, 0.05]} />
-            <meshStandardMaterial color="#1e293b" emissive="#0f172a" transparent opacity={0.65} />
+            <meshStandardMaterial
+              color="#64748b"
+              emissive="#38bdf8"
+              emissiveIntensity={0.35}
+              transparent
+              opacity={0.75}
+            />
           </mesh>
         </group>
       )}
@@ -430,22 +433,20 @@ function RigScene({
         color="#22c55e"
         metrics={faceM}
         fps={state.face.fps}
-        target={[0.12, 0.21, 0]}
+        target={[0.18, 0.31, 0]}
         elevationDeg={state.face.elevationDeg}
         azimuthDeg={state.face.azimuthDeg}
         fovMm={faceM.effectiveFovMm}
-        rightAngleCables={state.rightAngleCables}
       />
       <CameraRig3D
         label="Body Cam"
         color="#a855f7"
         metrics={bodyM}
         fps={state.body.fps}
-        target={[-0.13, 0.14, 0]}
+        target={[-0.20, 0.20, 0]}
         elevationDeg={state.body.elevationDeg}
         azimuthDeg={state.body.azimuthDeg}
         fovMm={bodyM.effectiveFovMm}
-        rightAngleCables={state.rightAngleCables}
       />
 
       <OrbitControls makeDefault />
@@ -461,7 +462,6 @@ const initialState: RigState = {
   rigName: '2P_Treadmill_Rig_A',
   modality: 'two_photon',
   masterDaq: 'NI USB-6212 (BNC)',
-  rightAngleCables: true,
   showScreens: true,
   screenDistanceMm: 140,
   face: {
@@ -497,14 +497,15 @@ const initialState: RigState = {
 export default function App() {
   const [state, setState] = useState<RigState>(initialState);
   const [activeTab, setActiveTab] = useState<'face' | 'body'>('face');
+  const [showDisclaimer, setShowDisclaimer] = useState(true);
 
   const faceM = useMemo(
-    () => computeViewMetrics(state.face, state.modality, state.rightAngleCables, true),
-    [state.face, state.modality, state.rightAngleCables]
+    () => computeViewMetrics(state.face, state.modality, true),
+    [state.face, state.modality]
   );
   const bodyM = useMemo(
-    () => computeViewMetrics(state.body, state.modality, state.rightAngleCables, false),
-    [state.body, state.modality, state.rightAngleCables]
+    () => computeViewMetrics(state.body, state.modality, false),
+    [state.body, state.modality]
   );
 
   const totalBandwidthMBs = faceM.bandwidthMBs + bodyM.bandwidthMBs;
@@ -560,6 +561,60 @@ export default function App() {
 
   return (
     <div className="rig-app" style={styles.app}>
+      {showDisclaimer && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.78)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 20000000,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1.5px solid #ef4444',
+              borderRadius: 10,
+              maxWidth: 460,
+              width: '100%',
+              padding: 20,
+              boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f87171', fontWeight: 700, fontSize: 15 }}>
+              <AlertTriangle size={18} />
+              Disclaimer — Verify Before Ordering
+            </div>
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: '#e2e8f0' }}>
+              This planner provides <b>rough estimates only</b> (working distance, FOV, DoF, SNR, bandwidth) and is <b>not guaranteed to work</b> with every rig configuration.
+              Always verify mechanical clearances, filter threads, and lighting against manufacturer datasheets before purchasing hardware.
+            </p>
+            <button
+              onClick={() => setShowDisclaimer(false)}
+              style={{
+                background: '#dc2626',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 6,
+                padding: '9px 14px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                alignSelf: 'flex-end',
+              }}
+            >
+              I understand
+            </button>
+          </div>
+        </div>
+      )}
       {/* Left Sidebar */}
       <aside className="rig-sidebar" style={styles.sidebar}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
@@ -583,29 +638,26 @@ export default function App() {
               onChange={(e) => setState({ ...state, modality: e.target.value as RigState['modality'] })}
             >
               <option value="two_photon">2-Photon (920–1040 nm)</option>
-              <option value="widefield">Widefield / Mesoscope</option>
+              <option value="widefield">Widefield</option>
               <option value="ephys">Neuropixels / Ephys</option>
-              <option value="behavior_only">Behavior Only</option>
+              <option value="behavior_only">Behaviour only</option>
             </select>
+          </label>
+          <label style={styles.label}>
+            Modality selection changes final materials.csv list only.
           </label>
 
           <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 12 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <input
-                type="checkbox"
-                checked={state.rightAngleCables}
-                onChange={(e) => setState({ ...state, rightAngleCables: e.target.checked })}
-              />
-              Right-angle cables
-            </label>
+            <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 12 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <input
                 type="checkbox"
                 checked={state.showScreens}
                 onChange={(e) => setState({ ...state, showScreens: e.target.checked })}
               />
-              Stim screens
+              (VR) screens
             </label>
+          </div>
           </div>
         </section>
 
@@ -898,17 +950,17 @@ export default function App() {
         <section style={styles.card}>
           <div style={styles.sectionTitle}>Computed Camera Metrics</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 12 }}>
-            <div>Face Clear.: <b>{faceM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
-            <div>Body Clear.: <b>{bodyM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
+            <div>Dist. to face: <b>{faceM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
+            <div>Dist. to body: <b>{bodyM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
             <div>Face FOV: <b>{faceM.effectiveFovMm.toFixed(0)} mm</b></div>
             <div>Body FOV: <b>{bodyM.effectiveFovMm.toFixed(0)} mm</b></div>
-            <div>Face Scale: <b>{faceM.pxPerMm.toFixed(1)} px/mm</b></div>
-            <div>Body Scale: <b>{bodyM.pxPerMm.toFixed(1)} px/mm</b></div>
+            <div>Face scale: <b>{faceM.pxPerMm.toFixed(1)} px/mm</b></div>
+            <div>Body scale: <b>{bodyM.pxPerMm.toFixed(1)} px/mm</b></div>
             <div>Face DoF: <b>{faceM.depthOfFieldMm.toFixed(1)} mm</b></div>
             <div>Body DoF: <b>{bodyM.depthOfFieldMm.toFixed(1)} mm</b></div>
-            <div>Face Blur: <b>{faceM.motionBlurPx.toFixed(2)} px</b></div>
-            <div>Body Blur: <b>{bodyM.motionBlurPx.toFixed(2)} px</b></div>
-            <div>Face / Body: <b>{state.face.fps} / {state.body.fps} fps</b></div>
+            <div>Face motion blur: <b>{faceM.motionBlurPx.toFixed(2)} px</b></div>
+            <div>Body motion blur: <b>{bodyM.motionBlurPx.toFixed(2)} px</b></div>
+            <div>Face / Body FPS: <b>{state.face.fps} / {state.body.fps} fps</b></div>
           </div>
         </section>
 
@@ -966,7 +1018,7 @@ export default function App() {
 
       {/* 3D Viewport */}
       <main className="rig-viewport">
-        <Canvas camera={{ position: [2.6, 1.8, 2.8], fov: 42 }}>
+        <Canvas camera={{ position: [4.8, 3.0, 5.4], fov: 42 }}>
           <color attach="background" args={['#0b1120']} />
           <RigScene state={state} faceM={faceM} bodyM={bodyM} />
         </Canvas>
@@ -1012,11 +1064,11 @@ export default function App() {
         </div>
 
         <div className="desktop-only" style={styles.scaleBadge}>
-          <b style={{ color: '#e2e8f0' }}>Mouse ref. scale:</b> ~54 mm nose–rump · ~20 mm width · ~45 mm tail
+          <b style={{ color: '#e2e8f0' }}>Mouse ref. scale:</b> ~81 mm nose–rump · ~26 mm width
         </div>
-        <div className="desktop-only" style={styles.hint}>
+        {/* <div className="desktop-only" style={styles.hint}>
           Drag to orbit · Scroll to zoom · Right-drag to pan
-        </div>
+        </div> */}
       </main>
     </div>
   );

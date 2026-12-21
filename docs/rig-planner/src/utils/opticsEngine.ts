@@ -42,7 +42,6 @@ export interface RigState {
   rigName: string;
   modality: 'two_photon' | 'widefield' | 'ephys' | 'behavior_only';
   masterDaq: string;
-  rightAngleCables: boolean;
   showScreens: boolean;
   screenDistanceMm: number;
   face: ViewConfig;
@@ -63,14 +62,12 @@ export interface ViewMetrics {
   roiH: number;
   bandwidthMBs: number;
   foreshortening: number;
-  totalStackLengthMm: number;
   warnings: string[];
 }
 
 export function computeViewMetrics(
   view: ViewConfig,
   modality: RigState['modality'],
-  rightAngleCables: boolean,
   isFace: boolean
 ): ViewMetrics {
   const { camera, lens, elevationDeg, fps, maxExposureUs, roiScale } = view;
@@ -140,10 +137,6 @@ export function computeViewMetrics(
   // Perspective foreshortening from elevation angle
   const foreshortening = Math.cos((elevationDeg * Math.PI) / 180);
 
-  // Physical rear clearance: lens + camera body + connector bend radius
-  const connectorAllowanceMm = rightAngleCables ? 20 : 65;
-  const totalStackLengthMm = lens.lengthMm + camera.bodyLengthMm + connectorAllowanceMm;
-
   if (fps > camera.maxFps) {
     warnings.push(`Target ${fps} fps exceeds camera max (${camera.maxFps} fps).`);
   }
@@ -185,7 +178,6 @@ export function computeViewMetrics(
     roiH,
     bandwidthMBs,
     foreshortening,
-    totalStackLengthMm,
     warnings,
   };
 }
@@ -258,12 +250,28 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
     ],
   ];
 
-  if (state.modality === 'two_photon') {
-    rows.push(['IR filter (x2)', 'Thorlabs FBH850-40', '850/40 nm hard-coated bandpass (Ø25 mm) to block 920-1040 nm 2P laser & screen light']);
+  if (state.modality === 'two_photon' || state.modality === 'widefield') {
+    const filterNote =
+      state.modality === 'two_photon'
+        ? '850/40 nm hard-coated bandpass (Ø25 mm) to block 920-1040 nm 2P laser & screen light'
+        : '850/40 nm bandpass (or ≥800 nm longpass) to block visible LEDs and screen light';
+
+    rows.push(['IR filter (x2)', 'Thorlabs FBH850-40', filterNote]);
     rows.push(['Body filter adapter', `Thorlabs ${state.body.lens.sm1Adapter}`, `Adapts ${state.body.lens.filterThread} to SM1`]);
     rows.push(['Face filter adapter', `Thorlabs ${state.face.lens.sm1Adapter}`, `Adapts ${state.face.lens.filterThread} to SM1`]);
     rows.push(['IR illumination (x2)', 'Thorlabs LIU850A', 'Constant-current 850 nm LED (avoid PWM flicker)']);
   }
+
+  rows.push([
+    'Note: Cables (optional)',
+    'Right-angle USB3 & GPIO connectors',
+    'Recommended if rear clearance near VR screens/enclosures is tight (~20 mm vs. ~65 mm for straight connectors). Check vendor compatibility.',
+  ]);
+  rows.push([
+    'DISCLAIMER',
+    'Verify before ordering',
+    'Estimates only (FOV, WD, DoF, SNR, adapters, bandwidth). Not guaranteed to work with your specific rig—always confirm mechanical fit, thread specs, and lighting against manufacturer datasheets before purchasing.',
+  ]);
 
   return rows.map((r) => r.map((cell) => `"${cell}"`).join(',')).join('\n');
 }
