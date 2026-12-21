@@ -73,7 +73,7 @@
       "focalLengthMm": 50,
       "minFNumber": 2.8,
       "lengthMm": 44.5,
-      "filterThread": "M27x0.5",
+      "filterThread": "M30.5x0.5",
       "sm1Adapter": "SM1A15",
       "recommendedView": "face"
     },
@@ -83,8 +83,8 @@
       "focalLengthMm": 35,
       "minFNumber": 2.0,
       "lengthMm": 38.0,
-      "filterThread": "M30.5x0.5",
-      "sm1Adapter": "SM1A13",
+      "filterThread": "M27x0.5",
+      "sm1Adapter": "SM1A36",
       "recommendedView": "face"
     },
     {
@@ -94,7 +94,7 @@
       "minFNumber": 1.4,
       "lengthMm": 36.0,
       "filterThread": "M30.5x0.5",
-      "sm1Adapter": "SM1A13",
+      "sm1Adapter": "SM1A15",
       "recommendedView": "face"
     },
     {
@@ -102,9 +102,9 @@
       "name": "Computar M1614-MP2 (16 mm, f/1.4)",
       "focalLengthMm": 16,
       "minFNumber": 1.4,
-      "lengthMm": 33.5,
+      "lengthMm": 28.2,
       "filterThread": "M30.5x0.5",
-      "sm1Adapter": "SM1A13",
+      "sm1Adapter": "SM1A15",
       "recommendedView": "body"
     },
     {
@@ -112,7 +112,7 @@
       "name": "Edmund Optics 12 mm UC Series (f/1.8)",
       "focalLengthMm": 12,
       "minFNumber": 1.8,
-      "lengthMm": 34.0,
+      "lengthMm": 35.2,
       "filterThread": "M25.5x0.5",
       "sm1Adapter": "SM1A25",
       "recommendedView": "body"

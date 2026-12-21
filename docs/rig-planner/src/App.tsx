@@ -268,6 +268,7 @@ function CameraRig3D({
 
       <Html position={[0, 0.35, lensLength + 0.2]} center distanceFactor={6}>
         <div
+          className="desktop-only"
           style={{
             background: 'rgba(15, 23, 42, 0.85)',
             color: '#f8fafc',
@@ -298,10 +299,24 @@ function CameraInlays({
   const { gl, scene, camera, size } = useThree();
   const faceCam = useMemo(() => new THREE.PerspectiveCamera(35, INLAY_W / INLAY_H, 0.05, 30), []);
   const bodyCam = useMemo(() => new THREE.PerspectiveCamera(35, INLAY_W / INLAY_H, 0.05, 30), []);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const rayDir = useMemo(() => new THREE.Vector3(), []);
+
+  const isBlocked = (camPos: THREE.Vector3, targetVec: THREE.Vector3, screens?: THREE.Object3D) => {
+    if (!screens) return false;
+    rayDir.subVectors(targetVec, camPos);
+    const dist = rayDir.length();
+    if (dist <= 0) return false;
+    raycaster.set(camPos, rayDir.normalize());
+    raycaster.near = 0.01;
+    raycaster.far = dist;
+    return raycaster.intersectObject(screens, true).length > 0;
+  };
 
   useFrame(() => {
     const faceAspect = faceM.roiW / Math.max(1, faceM.roiH);
     const bodyAspect = bodyM.roiW / Math.max(1, bodyM.roiH);
+    const screens = scene.getObjectByName('stim-screens');
 
     // 1. Main viewport
     gl.setScissorTest(false);
@@ -322,16 +337,18 @@ function CameraInlays({
       state.face.elevationDeg,
       state.face.azimuthDeg
     );
-    faceCam.aspect = faceAspect;
-    faceCam.fov = verticalFovDeg(faceM.effectiveFovMm, faceM.estimatedFrontClearanceMm, faceAspect);
-    faceCam.position.copy(faceT.camPos);
-    faceCam.lookAt(faceT.targetVec);
-    faceCam.updateProjectionMatrix();
+    if (!isBlocked(faceT.camPos, faceT.targetVec, screens)) {
+      faceCam.aspect = faceAspect;
+      faceCam.fov = verticalFovDeg(faceM.effectiveFovMm, faceM.estimatedFrontClearanceMm, faceAspect);
+      faceCam.position.copy(faceT.camPos);
+      faceCam.lookAt(faceT.targetVec);
+      faceCam.updateProjectionMatrix();
 
-    gl.setViewport(x, faceY, INLAY_W, INLAY_H);
-    gl.setScissor(x, faceY, INLAY_W, INLAY_H);
-    gl.clear();
-    gl.render(scene, faceCam);
+      gl.setViewport(x, faceY, INLAY_W, INLAY_H);
+      gl.setScissor(x, faceY, INLAY_W, INLAY_H);
+      gl.clear();
+      gl.render(scene, faceCam);
+    }
 
     // 3. Body Cam inlay (stacked below Face Cam)
     const bodyY = faceY - INLAY_GAP - INLAY_H;
@@ -341,16 +358,18 @@ function CameraInlays({
       state.body.elevationDeg,
       state.body.azimuthDeg
     );
-    bodyCam.aspect = bodyAspect;
-    bodyCam.fov = verticalFovDeg(bodyM.effectiveFovMm, bodyM.estimatedFrontClearanceMm, bodyAspect);
-    bodyCam.position.copy(bodyT.camPos);
-    bodyCam.lookAt(bodyT.targetVec);
-    bodyCam.updateProjectionMatrix();
+    if (!isBlocked(bodyT.camPos, bodyT.targetVec, screens)) {
+      bodyCam.aspect = bodyAspect;
+      bodyCam.fov = verticalFovDeg(bodyM.effectiveFovMm, bodyM.estimatedFrontClearanceMm, bodyAspect);
+      bodyCam.position.copy(bodyT.camPos);
+      bodyCam.lookAt(bodyT.targetVec);
+      bodyCam.updateProjectionMatrix();
 
-    gl.setViewport(x, bodyY, INLAY_W, INLAY_H);
-    gl.setScissor(x, bodyY, INLAY_W, INLAY_H);
-    gl.clear();
-    gl.render(scene, bodyCam);
+      gl.setViewport(x, bodyY, INLAY_W, INLAY_H);
+      gl.setScissor(x, bodyY, INLAY_W, INLAY_H);
+      gl.clear();
+      gl.render(scene, bodyCam);
+    }
 
     gl.setScissorTest(false);
   }, 1);
@@ -394,7 +413,7 @@ function RigScene({
 
       {/* Dual Visual Stimulus Screens */}
       {state.showScreens && (
-        <>
+        <group name="stim-screens">
           <mesh position={[screenDist * 0.7, 0.1, -screenDist * 0.7]} rotation={[0, -Math.PI / 4, 0]}>
             <boxGeometry args={[1.4, 0.9, 0.05]} />
             <meshStandardMaterial color="#1e293b" emissive="#0f172a" transparent opacity={0.65} />
@@ -403,7 +422,7 @@ function RigScene({
             <boxGeometry args={[1.4, 0.9, 0.05]} />
             <meshStandardMaterial color="#1e293b" emissive="#0f172a" transparent opacity={0.65} />
           </mesh>
-        </>
+        </group>
       )}
 
       <CameraRig3D
@@ -938,9 +957,9 @@ export default function App() {
           </button>
           <button
             style={{ ...styles.exportBtn, background: '#334155' }}
-            onClick={() => downloadTextFile('bom.csv', generateBomCsv(state, totalBandwidthMBs), 'text/csv')}
+            onClick={() => downloadTextFile('materials.csv', generateBomCsv(state, totalBandwidthMBs), 'text/csv')}
           >
-            <Download size={14} /> BOM CSV
+            <Download size={14} /> Materials CSV
           </button>
         </div>
       </aside>
@@ -992,7 +1011,7 @@ export default function App() {
           </div>
         </div>
 
-        <div style={styles.scaleBadge}>
+        <div className="desktop-only" style={styles.scaleBadge}>
           <b style={{ color: '#e2e8f0' }}>Mouse ref. scale:</b> ~54 mm nose–rump · ~20 mm width · ~45 mm tail
         </div>
         <div className="desktop-only" style={styles.hint}>

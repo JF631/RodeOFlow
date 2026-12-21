@@ -251,7 +251,6 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
     ['Face Lens', state.face.lens.name, `f/${state.face.fNumber.toFixed(1)}, Filter thread: ${state.face.lens.filterThread}`],
     ['Body Camera', state.body.camera.name, `${state.body.camera.interface}, ${state.body.camera.resX}x${state.body.camera.resY}, ${state.body.fps} fps`],
     ['Body Lens', state.body.lens.name, `f/${state.body.fNumber.toFixed(1)}, Filter thread: ${state.body.lens.filterThread}`],
-    ['Master DAQ', state.masterDaq, `Hardware TTL trigger: Face ${state.face.fps} fps / Body ${state.body.fps} fps`],
     [
       'USB3 Interface Card',
       totalBandwidthMBs > 380 ? 'Basler 4HC-5G-4Port (4x dedicated controllers)' : 'Basler 1HC-10G-2Port',
@@ -260,10 +259,10 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
   ];
 
   if (state.modality === 'two_photon') {
-    rows.push(['IR Filter (x2)', 'Thorlabs FB850-40', '850/40 nm bandpass to block 920-1040 nm 2P laser & screen light']);
-    rows.push(['Face Adapter', `Thorlabs ${state.face.lens.sm1Adapter}`, `Adapts ${state.face.lens.filterThread} to SM1`]);
-    rows.push(['Body Adapter', `Thorlabs ${state.body.lens.sm1Adapter}`, `Adapts ${state.body.lens.filterThread} to SM1`]);
-    rows.push(['IR Illumination (x2)', 'Thorlabs LIU850A', 'Constant-current 850 nm LED (avoid PWM flicker)']);
+    rows.push(['IR filter (x2)', 'Thorlabs FBH850-40', '850/40 nm hard-coated bandpass (Ø25 mm) to block 920-1040 nm 2P laser & screen light']);
+    rows.push(['Body filter adapter', `Thorlabs ${state.body.lens.sm1Adapter}`, `Adapts ${state.body.lens.filterThread} to SM1`]);
+    rows.push(['Face filter adapter', `Thorlabs ${state.face.lens.sm1Adapter}`, `Adapts ${state.face.lens.filterThread} to SM1`]);
+    rows.push(['IR illumination (x2)', 'Thorlabs LIU850A', 'Constant-current 850 nm LED (avoid PWM flicker)']);
   }
 
   return rows.map((r) => r.map((cell) => `"${cell}"`).join(',')).join('\n');
