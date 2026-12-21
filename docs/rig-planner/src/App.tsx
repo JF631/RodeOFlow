@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Grid, Html } from '@react-three/drei';
-import { Download, AlertTriangle, CheckCircle2, Camera, Sliders, Box } from 'lucide-react';
+import { Download, AlertTriangle, CheckCircle2, Camera, Sliders } from 'lucide-react';
 import catalog from './data/hardwareCatalog.json';
 import {
   type CameraSpec,
@@ -504,13 +504,13 @@ export default function App() {
   // Recommended real-time encoder tier
   let encoderRecommendation: string;
   if (totalRawMBs <= 100) {
-    encoderRecommendation = 'CPU (x264 veryfast) or NVENC';
+    encoderRecommendation = 'CPU (x264, fast / veryfast preset)';
   } else if (totalRawMBs <= 350) {
-    encoderRecommendation = 'NVENC recommended (borderline for CPU)';
+    encoderRecommendation = 'CPU (x264, superfast preset) or NVENC (NVIDIA GPU required!)';
   } else if (totalRawMBs <= 800) {
-    encoderRecommendation = 'NVENC required (4K60–4K100 class)';
+    encoderRecommendation = 'NVENC recommended (high pixel rate - NVIDIA GPU required!)';
   } else {
-    encoderRecommendation = 'Exceeds single NVENC — crop ROI or lower FPS';
+    encoderRecommendation = 'Exceeds single NVENC processing capabilities — crop ROI or lower FPS';
   }
 
   const allWarnings = [
@@ -875,9 +875,9 @@ export default function App() {
           </label>
         </section>
 
-        {/* Computed Metrics */}
+        {/* Computed Camera Metrics */}
         <section style={styles.card}>
-          <div style={styles.sectionTitle}>Computed Metrics</div>
+          <div style={styles.sectionTitle}>Computed Camera Metrics</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 12 }}>
             <div>Face Clear.: <b>{faceM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
             <div>Body Clear.: <b>{bodyM.estimatedFrontClearanceMm.toFixed(0)} mm</b></div>
@@ -889,10 +889,24 @@ export default function App() {
             <div>Body DoF: <b>{bodyM.depthOfFieldMm.toFixed(1)} mm</b></div>
             <div>Face Blur: <b>{faceM.motionBlurPx.toFixed(2)} px</b></div>
             <div>Body Blur: <b>{bodyM.motionBlurPx.toFixed(2)} px</b></div>
-            <div>Face SNR: <b>{faceM.snr.toFixed(0)} ({Math.round(faceM.electronsPerPx)} e⁻)</b></div>
-            <div>Body SNR: <b>{bodyM.snr.toFixed(0)} ({Math.round(bodyM.electronsPerPx)} e⁻)</b></div>
             <div>Face / Body: <b>{state.face.fps} / {state.body.fps} fps</b></div>
+          </div>
+        </section>
+
+        {/* Throughput & Storage */}
+        <section style={styles.card}>
+          <div style={styles.sectionTitle}>Throughput & Storage</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 12 }}>
             <div>USB3 Load: <b>{totalBandwidthMBs.toFixed(0)} MB/s</b></div>
+            <div>Raw Rate: <b>{totalRawMBs.toFixed(0)} MB/s</b></div>
+            <div>Est. Raw: <b>{rawGBPerHour.toFixed(0)} GB/h</b></div>
+            <div>Est. Lossless: <b>{estLosslessGBPerHour.toFixed(0)} GB/h</b></div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              Est. H.264 / H.265: <b>{estH264GBPerHour.toFixed(0)} GB/h</b>
+            </div>
+          </div>
+          <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>
+            Encoder: <b style={{ color: '#e2e8f0' }}>{encoderRecommendation}</b>
           </div>
         </section>
 
