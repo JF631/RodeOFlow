@@ -1,0 +1,121 @@
+{
+  "cameras": [
+    {
+      "id": "basler-aca2000-165umnir",
+      "name": "Basler acA2000-165umNIR",
+      "interface": "USB3",
+      "sensorWidthMm": 11.22,
+      "sensorHeightMm": 5.97,
+      "resX": 2040,
+      "resY": 1086,
+      "pixelPitchUm": 5.5,
+      "maxFps": 165,
+      "bodyLengthMm": 43.3,
+      "nirEnhanced": true
+    },
+    {
+      "id": "basler-a2a2048-114umpro",
+      "name": "Basler ace 2 a2A2048-114umPRO (IMX900)",
+      "interface": "USB3",
+      "sensorWidthMm": 4.61,
+      "sensorHeightMm": 3.46,
+      "resX": 2048,
+      "resY": 1536,
+      "pixelPitchUm": 2.25,
+      "maxFps": 114,
+      "bodyLengthMm": 34.0,
+      "nirEnhanced": true
+    },
+    {
+      "id": "flir-bfs-u3-16s2m-cs",
+      "name": "FLIR Blackfly S BFS-U3-16S2M-CS (IMX273)",
+      "interface": "USB3",
+      "sensorWidthMm": 4.97,
+      "sensorHeightMm": 3.73,
+      "resX": 1440,
+      "resY": 1080,
+      "pixelPitchUm": 3.45,
+      "maxFps": 226,
+      "bodyLengthMm": 30.0,
+      "nirEnhanced": true
+    },
+    {
+      "id": "flir-bfs-u3-04s2m-cs",
+      "name": "FLIR Blackfly S BFS-U3-04S2M-CS (IMX287)",
+      "interface": "USB3",
+      "sensorWidthMm": 4.97,
+      "sensorHeightMm": 3.73,
+      "resX": 720,
+      "resY": 540,
+      "pixelPitchUm": 6.9,
+      "maxFps": 522,
+      "bodyLengthMm": 30.0,
+      "nirEnhanced": true
+    },
+    {
+      "id": "allied-alvium-1800-u-158m",
+      "name": "Allied Vision Alvium 1800 U-158m (IMX273)",
+      "interface": "USB3",
+      "sensorWidthMm": 5.0,
+      "sensorHeightMm": 3.8,
+      "resX": 1456,
+      "resY": 1088,
+      "pixelPitchUm": 3.45,
+      "maxFps": 257,
+      "bodyLengthMm": 38.0,
+      "nirEnhanced": true
+    }
+  ],
+  "lenses": [
+    {
+      "id": "thorlabs-mvl50tm23",
+      "name": "Thorlabs MVL50TM23 (50 mm, f/2.8)",
+      "focalLengthMm": 50,
+      "minFNumber": 2.8,
+      "lengthMm": 44.5,
+      "filterThread": "M27x0.5",
+      "sm1Adapter": "SM1A15",
+      "recommendedView": "face"
+    },
+    {
+      "id": "thorlabs-mvl35m23",
+      "name": "Thorlabs MVL35M23 (35 mm, f/2.0)",
+      "focalLengthMm": 35,
+      "minFNumber": 2.0,
+      "lengthMm": 38.0,
+      "filterThread": "M30.5x0.5",
+      "sm1Adapter": "SM1A13",
+      "recommendedView": "face"
+    },
+    {
+      "id": "computar-m2514-mp2",
+      "name": "Computar M2514-MP2 (25 mm, f/1.4)",
+      "focalLengthMm": 25,
+      "minFNumber": 1.4,
+      "lengthMm": 36.0,
+      "filterThread": "M30.5x0.5",
+      "sm1Adapter": "SM1A13",
+      "recommendedView": "face"
+    },
+    {
+      "id": "computar-m1614-mp2",
+      "name": "Computar M1614-MP2 (16 mm, f/1.4)",
+      "focalLengthMm": 16,
+      "minFNumber": 1.4,
+      "lengthMm": 33.5,
+      "filterThread": "M30.5x0.5",
+      "sm1Adapter": "SM1A13",
+      "recommendedView": "body"
+    },
+    {
+      "id": "edmund-12mm-uc",
+      "name": "Edmund Optics 12 mm UC Series (f/1.8)",
+      "focalLengthMm": 12,
+      "minFNumber": 1.8,
+      "lengthMm": 34.0,
+      "filterThread": "M25.5x0.5",
+      "sm1Adapter": "SM1A25",
+      "recommendedView": "body"
+    }
+  ]
+}
