@@ -309,7 +309,7 @@ function CameraInlays({
     gl.clear();
     gl.render(scene, camera);
 
-    if (size.width < INLAY_W + 40 || size.height < INLAY_H * 2 + 40) return;
+    if (size.width < 520 || size.height < INLAY_H * 2 + 40) return;
 
     gl.setScissorTest(true);
     const x = size.width - INLAY_W - INLAY_PAD;
@@ -540,9 +540,9 @@ export default function App() {
   };
 
   return (
-    <div style={styles.app}>
+    <div className="rig-app" style={styles.app}>
       {/* Left Sidebar */}
-      <aside style={styles.sidebar}>
+      <aside className="rig-sidebar" style={styles.sidebar}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <img
             src="./RodeOFlow_black.png"
@@ -946,7 +946,7 @@ export default function App() {
       </aside>
 
       {/* 3D Viewport */}
-      <main style={{ flex: 1, position: 'relative' }}>
+      <main className="rig-viewport">
         <Canvas camera={{ position: [2.6, 1.8, 2.8], fov: 42 }}>
           <color attach="background" args={['#0b1120']} />
           <RigScene state={state} faceM={faceM} bodyM={bodyM} />
@@ -954,6 +954,7 @@ export default function App() {
 
         {/* Face Cam Inlay Frame */}
         <div
+          className="desktop-only"
           style={{
             position: 'absolute',
             top: INLAY_PAD,
@@ -973,6 +974,7 @@ export default function App() {
 
         {/* Body Cam Inlay Frame */}
         <div
+          className="desktop-only"
           style={{
             position: 'absolute',
             top: INLAY_PAD + INLAY_H + INLAY_GAP,
@@ -993,7 +995,9 @@ export default function App() {
         <div style={styles.scaleBadge}>
           <b style={{ color: '#e2e8f0' }}>Mouse ref. scale:</b> ~54 mm nose–rump · ~20 mm width · ~45 mm tail
         </div>
-        <div style={styles.hint}>Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+        <div className="desktop-only" style={styles.hint}>
+          Drag to orbit · Scroll to zoom · Right-drag to pan
+        </div>
       </main>
     </div>
   );
@@ -1001,18 +1005,12 @@ export default function App() {
 
 const styles: Record<string, React.CSSProperties> = {
   app: {
-    display: 'flex',
-    width: '100vw',
-    height: '100vh',
-    overflow: 'hidden',
     background: '#0b1120',
     color: '#e2e8f0',
     fontFamily: 'system-ui, -apple-system, sans-serif',
   },
   sidebar: {
-    width: 330,
     padding: 14,
-    overflowY: 'auto',
     background: '#0f172a',
     borderRight: '1px solid #1e293b',
     display: 'flex',

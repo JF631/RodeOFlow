@@ -1,14 +1,42 @@
-html,
-body,
-#root {
-  margin: 0;
-  padding: 0;
+.rig-app {
+  display: flex;
+  flex-direction: row;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #0b1120;
 }
 
-* {
-  box-sizing: border-box;
+.rig-sidebar {
+  width: 330px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.rig-viewport {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+@media (max-width: 768px) {
+  .rig-app {
+    flex-direction: column-reverse; /* 3D viewport on top, controls below */
+  }
+
+  .rig-sidebar {
+    width: 100%;
+    height: 55%;
+    border-right: none !important;
+    border-top: 1px solid #1e293b;
+  }
+
+  .rig-viewport {
+    width: 100%;
+    height: 45%;
+    flex: none;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
 }
