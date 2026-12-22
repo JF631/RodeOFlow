@@ -1,3 +1,4 @@
+
 export interface CameraSpec {
   id: string;
   name: string;
@@ -10,6 +11,8 @@ export interface CameraSpec {
   maxFps: number;
   bodyLengthMm: number;
   nirEnhanced: boolean;
+  mount: 'C' | 'CS';
+  references?: { authors: string; year: number; doi: string; use: string }[]; // papers naming this exact model
 }
 
 export interface LensSpec {
@@ -21,6 +24,8 @@ export interface LensSpec {
   filterThread: string;
   sm1Adapter: string;
   recommendedView: 'face' | 'body';
+  minObjectDistanceMm: number; // closest focus without extension tubes
+  imageCircleMm: number; // largest sensor diagonal the lens covers
 }
 
 export interface ViewConfig {
@@ -63,6 +68,29 @@ export interface ViewMetrics {
   bandwidthMBs: number;
   foreshortening: number;
   warnings: string[];
+  mountAdapterMm: number;
+  totalDepthMm: number; // subject to rear of camera, without cables
+}
+
+// Conservative margin for internal principal plane + SM1/filter stack
+const frontMargin = (modality: RigState['modality']) => (modality === 'two_photon' ? 30 : 20);
+
+// All catalog lenses are C-mount; CS-mount cameras need a 5 mm spacer
+export const mountAdapterMm = (camera: CameraSpec) => (camera.mount === 'CS' ? 5 : 0);
+
+// Smallest target FOV at which the subject is still within the lens focus range
+export function minFocusableFovMm(view: ViewConfig, modality: RigState['modality']): number {
+  const { camera, lens, roiScale } = view;
+  const wd = lens.minObjectDistanceMm + frontMargin(modality);
+  return Math.ceil((camera.sensorWidthMm * roiScale * (wd - lens.focalLengthMm)) / lens.focalLengthMm);
+}
+
+export function clampToLens(view: ViewConfig, modality: RigState['modality']): ViewConfig {
+  return {
+    ...view,
+    targetFovMm: Math.max(view.targetFovMm, minFocusableFovMm(view, modality)),
+    manualClearanceMm: Math.max(view.manualClearanceMm, view.lens.minObjectDistanceMm),
+  };
 }
 
 export function computeViewMetrics(
@@ -78,8 +106,7 @@ export function computeViewMetrics(
   const roiW = Math.round(camera.resX * roiScale);
   const roiH = Math.round(camera.resY * roiScale);
 
-  // Conservative margin for internal principal plane + SM1/filter stack
-  const frontMarginMm = modality === 'two_photon' ? 30 : 20;
+  const frontMarginMm = frontMargin(modality);
 
   let workingDistanceMm: number;
   let estimatedFrontClearanceMm: number;
@@ -164,7 +191,26 @@ export function computeViewMetrics(
     warnings.push('2P modality recommends an NIR-enhanced CMOS sensor for 850 nm light.');
   }
 
+  if (estimatedFrontClearanceMm < lens.minObjectDistanceMm - 0.5) {
+    warnings.push(
+      `Lens cannot focus at ${estimatedFrontClearanceMm.toFixed(0)} mm (minimum ${lens.minObjectDistanceMm} mm). Increase the distance or add an extension tube.`
+    );
+  }
+  const diagonalMm = Math.hypot(camera.sensorWidthMm, camera.sensorHeightMm);
+  // 0.3 mm tolerance for nominal format sizes
+  if (diagonalMm > lens.imageCircleMm + 0.3) {
+    const roiAffected = diagonalMm * roiScale > lens.imageCircleMm + 0.3;
+    warnings.push(
+      `Lens does not cover the full sensor (${diagonalMm.toFixed(1)} mm diagonal vs ${lens.imageCircleMm} mm image circle). ` +
+        (roiAffected ? 'Expect dark corners at the current ROI.' : 'The current ROI crop stays inside the covered area.')
+    );
+  }
+
+  const adapterMm = mountAdapterMm(camera);
+
   return {
+    mountAdapterMm: adapterMm,
+    totalDepthMm: estimatedFrontClearanceMm + lens.lengthMm + adapterMm + camera.bodyLengthMm,
     workingDistanceMm,
     estimatedFrontClearanceMm,
     effectiveFovMm,
@@ -211,6 +257,10 @@ cameras:
     px_per_mm: ${faceM.pxPerMm.toFixed(2)}
     elevation_deg: ${state.face.elevationDeg}
     azimuth_deg: ${state.face.azimuthDeg}
+    camera_mount: "${state.face.camera.mount}"
+    mount_adapter_mm: ${faceM.mountAdapterMm}
+    lens_min_object_distance_mm: ${state.face.lens.minObjectDistanceMm}
+    total_depth_mm: ${faceM.totalDepthMm.toFixed(0)}
     roi: [${faceM.roiW}, ${faceM.roiH}]
     max_exposure_us: ${state.face.maxExposureUs}
   body:
@@ -231,6 +281,10 @@ cameras:
     px_per_mm: ${bodyM.pxPerMm.toFixed(2)}
     elevation_deg: ${state.body.elevationDeg}
     azimuth_deg: ${state.body.azimuthDeg}
+    camera_mount: "${state.body.camera.mount}"
+    mount_adapter_mm: ${bodyM.mountAdapterMm}
+    lens_min_object_distance_mm: ${state.body.lens.minObjectDistanceMm}
+    total_depth_mm: ${bodyM.totalDepthMm.toFixed(0)}
     roi: [${bodyM.roiW}, ${bodyM.roiH}]
     max_exposure_us: ${state.body.maxExposureUs}
 `;
@@ -243,12 +297,20 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
     ['Face Lens', state.face.lens.name, `f/${state.face.fNumber.toFixed(1)}, Filter thread: ${state.face.lens.filterThread}`],
     ['Body Camera', state.body.camera.name, `${state.body.camera.interface}, ${state.body.camera.resX}x${state.body.camera.resY}, ${state.body.fps} fps`],
     ['Body Lens', state.body.lens.name, `f/${state.body.fNumber.toFixed(1)}, Filter thread: ${state.body.lens.filterThread}`],
-    [
+  ];
+
+  const cameras = [state.face.camera, state.body.camera];
+  if (cameras.some((c) => c.interface === 'USB3')) {
+    rows.push([
       'USB3 Interface Card',
       totalBandwidthMBs > 380 ? 'Basler 4HC-5G-4Port (4x dedicated controllers)' : 'Basler 1HC-10G-2Port',
       `Estimated load: ${totalBandwidthMBs.toFixed(1)} MB/s`,
-    ],
-  ];
+    ]);
+  }
+  const gigE = cameras.filter((c) => c.interface === 'GigE').length;
+  if (gigE > 0) {
+    rows.push(['GigE network card', `Gigabit Ethernet, ${gigE} port(s), PoE`, 'One port per GigE camera (or supply separate camera power)']);
+  }
 
   if (state.modality === 'two_photon' || state.modality === 'widefield') {
     const filterNote =
@@ -259,7 +321,15 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
     rows.push(['IR filter (x2)', 'Thorlabs FBH850-40', filterNote]);
     rows.push(['Body filter adapter', `Thorlabs ${state.body.lens.sm1Adapter}`, `Adapts ${state.body.lens.filterThread} to SM1`]);
     rows.push(['Face filter adapter', `Thorlabs ${state.face.lens.sm1Adapter}`, `Adapts ${state.face.lens.filterThread} to SM1`]);
-    rows.push(['IR illumination (x2)', 'Thorlabs LIU850A', 'Constant-current 850 nm LED (avoid PWM flicker)']);
+  }
+
+  // Behaviour cameras need IR light in every modality
+  rows.push(['IR illumination (x2)', 'Thorlabs LIU850A', 'Constant-current 850 nm LED (avoid PWM flicker)']);
+
+  for (const [label, view] of [['Face', state.face], ['Body', state.body]] as const) {
+    if (view.camera.mount === 'CS') {
+      rows.push([`${label} mount adapter`, 'C-to-CS adapter ring (5 mm)', 'Required for a C-mount lens on a CS-mount camera (check whether it ships with the camera)']);
+    }
   }
 
   rows.push([
@@ -273,7 +343,7 @@ export function generateBomCsv(state: RigState, totalBandwidthMBs: number): stri
     'Estimates only (FOV, WD, DoF, SNR, adapters, bandwidth). Not guaranteed to work with your specific rig—always confirm mechanical fit, thread specs, and lighting against manufacturer datasheets before purchasing.',
   ]);
 
-  return rows.map((r) => r.map((cell) => `"${cell}"`).join(',')).join('\n');
+  return rows.map((r) => r.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
 }
 
 export function downloadTextFile(filename: string, content: string, mime = 'text/plain') {

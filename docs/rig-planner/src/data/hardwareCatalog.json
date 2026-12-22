@@ -1,7 +1,17 @@
+
 {
   "cameras": [
     {
       "id": "basler-aca2000-165umnir",
+      "references": [
+        {
+          "authors": "Bijoch et al.",
+          "year": 2026,
+          "doi": "10.1038/s41398-026-04228-7",
+          "use": "Face video during 2P imaging, head-fixed"
+        }
+      ],
+      "mount": "C",
       "name": "Basler acA2000-165umNIR",
       "interface": "USB3",
       "sensorWidthMm": 11.22,
@@ -15,6 +25,7 @@
     },
     {
       "id": "basler-a2a2048-114umpro",
+      "mount": "C",
       "name": "Basler ace 2 a2A2048-114umPRO (IMX900)",
       "interface": "USB3",
       "sensorWidthMm": 4.61,
@@ -28,6 +39,21 @@
     },
     {
       "id": "flir-bfs-u3-16s2m-cs",
+      "references": [
+        {
+          "authors": "Hasnain et al.",
+          "year": 2025,
+          "doi": "10.1038/s41593-024-01859-1",
+          "use": "Side and bottom views at 400 Hz, head-fixed licking"
+        },
+        {
+          "authors": "Shahsavarani et al.",
+          "year": 2023,
+          "doi": "10.1016/j.celrep.2023.112527",
+          "use": "Pupil and whisking at 60 fps, widefield imaging"
+        }
+      ],
+      "mount": "CS",
       "name": "FLIR Blackfly S BFS-U3-16S2M-CS (IMX273)",
       "interface": "USB3",
       "sensorWidthMm": 4.97,
@@ -41,6 +67,21 @@
     },
     {
       "id": "flir-bfs-u3-04s2m-cs",
+      "references": [
+        {
+          "authors": "Chintalacheruvu et al.",
+          "year": 2026,
+          "doi": "10.1126/sciadv.adv5652",
+          "use": "Face and pupil video, head-fixed"
+        },
+        {
+          "authors": "Schorscher-Petcu et al.",
+          "year": 2021,
+          "doi": "10.7554/eLife.62026",
+          "use": "Body from below at 400 fps, freely behaving (not head-fixed)"
+        }
+      ],
+      "mount": "CS",
       "name": "FLIR Blackfly S BFS-U3-04S2M-CS (IMX287)",
       "interface": "USB3",
       "sensorWidthMm": 4.97,
@@ -54,6 +95,7 @@
     },
     {
       "id": "allied-alvium-1800-u-158m",
+      "mount": "C",
       "name": "Allied Vision Alvium 1800 U-158m (IMX273)",
       "interface": "USB3",
       "sensorWidthMm": 5.0,
@@ -64,11 +106,35 @@
       "maxFps": 257,
       "bodyLengthMm": 38.0,
       "nirEnhanced": true
+    },
+    {
+      "id": "basler-aca780-75gm",
+      "name": "Basler ace acA780-75gm (CCD, discontinued)",
+      "mount": "C",
+      "references": [
+        {
+          "authors": "Barnstedt, Mocellin & Remy",
+          "year": 2024,
+          "doi": "10.1038/s41467-024-47361-x",
+          "use": "Two cameras about 15 cm from a head-fixed mouse, spatial reward task"
+        }
+      ],
+      "interface": "GigE",
+      "sensorWidthMm": 6.49,
+      "sensorHeightMm": 4.83,
+      "resX": 782,
+      "resY": 582,
+      "pixelPitchUm": 8.3,
+      "maxFps": 75,
+      "bodyLengthMm": 42,
+      "nirEnhanced": false
     }
   ],
   "lenses": [
     {
       "id": "thorlabs-mvl50tm23",
+      "minObjectDistanceMm": 100,
+      "imageCircleMm": 11,
       "name": "Thorlabs MVL50TM23 (50 mm, f/2.8)",
       "focalLengthMm": 50,
       "minFNumber": 2.8,
@@ -79,6 +145,8 @@
     },
     {
       "id": "thorlabs-mvl35m23",
+      "minObjectDistanceMm": 200,
+      "imageCircleMm": 11,
       "name": "Thorlabs MVL35M23 (35 mm, f/2.0)",
       "focalLengthMm": 35,
       "minFNumber": 2.0,
@@ -89,6 +157,8 @@
     },
     {
       "id": "computar-m2514-mp2",
+      "minObjectDistanceMm": 300,
+      "imageCircleMm": 11,
       "name": "Computar M2514-MP2 (25 mm, f/1.4)",
       "focalLengthMm": 25,
       "minFNumber": 1.4,
@@ -99,6 +169,8 @@
     },
     {
       "id": "computar-m1614-mp2",
+      "minObjectDistanceMm": 300,
+      "imageCircleMm": 11,
       "name": "Computar M1614-MP2 (16 mm, f/1.4)",
       "focalLengthMm": 16,
       "minFNumber": 1.4,
@@ -109,6 +181,8 @@
     },
     {
       "id": "edmund-12mm-uc",
+      "minObjectDistanceMm": 100,
+      "imageCircleMm": 9,
       "name": "Edmund Optics 12 mm UC Series (f/1.8)",
       "focalLengthMm": 12,
       "minFNumber": 1.8,

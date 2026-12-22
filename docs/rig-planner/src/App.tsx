@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -10,6 +11,8 @@ import {
   type RigState,
   type ViewMetrics,
   computeViewMetrics,
+  clampToLens,
+  minFocusableFovMm,
   generateRigYaml,
   generateBomCsv,
   downloadTextFile,
@@ -30,12 +33,20 @@ const CUSTOM_CAMERA_TEMPLATE: CameraSpec = {
   maxFps: 120,
   bodyLengthMm: 42,
   nirEnhanced: true,
+  mount: 'C',
 };
 
 const INLAY_W = 220;
 const INLAY_H = 124;
 const INLAY_PAD = 14;
 const INLAY_GAP = 10;
+
+// Largest rectangle with the camera's aspect ratio, centred in the inlay box
+function fitInlay(x: number, y: number, aspect: number): [number, number, number, number] {
+  const w = Math.min(INLAY_W, INLAY_H * aspect);
+  const h = w / aspect;
+  return [x + (INLAY_W - w) / 2, y + (INLAY_H - h) / 2, w, h];
+}
 
 function mmToScene(mm: number) {
   return mm / 100; // 1 scene unit = 100 mm
@@ -65,6 +76,35 @@ function verticalFovDeg(fovMm: number, clearanceMm: number, aspect: number) {
   const vertHalfRad = Math.atan(Math.tan(horizHalfRad) / Math.max(0.1, aspect));
   return THREE.MathUtils.radToDeg(2 * vertHalfRad);
 }
+
+// Whisker pad centre and radius, in head coordinates
+// thickness: lower = flatter pad. tilt: follows the taper of the snout.
+const PAD = { x: 0.12, y: -0.027, z: 0.03, r: 0.026, thickness: 0.2, tilt: 0.38 };
+const WHISKER_ROWS = [-1, 0, 1];
+const WHISKER_COLS = [0, 2]; // 0 = rear, 3 = front
+
+// Rows x columns per side; rear whiskers are longer and swept further back
+const WHISKERS = [-1, 1].flatMap((side) =>
+  WHISKER_ROWS.flatMap((row) =>
+    WHISKER_COLS.map((col) => {
+      const dx = -0.018 + col * 0.012;
+      const dy = row * 0.01;
+      // point on the outer surface of the flattened pad
+      const inside = 1 - (dx / (PAD.r * 1.2)) ** 2 - (dy / (PAD.r * 0.85)) ** 2;
+      const dz = PAD.r * PAD.thickness * Math.sqrt(Math.max(0, inside));
+      const base = new THREE.Vector3(dx, dy, side * dz)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), side * PAD.tilt)
+        .add(new THREE.Vector3(PAD.x, PAD.y, side * PAD.z));
+      const dir = new THREE.Vector3(-0.75 + col * 0.35, row * 0.28 - 0.12, side).normalize();
+      const length = 0.13 - col * 0.022;
+      return {
+        length,
+        position: base.addScaledVector(dir, length / 2),
+        quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir),
+      };
+    })
+  )
+);
 
 function ProceduralMouse() {
   const furColor = '#4b5563'; // C57BL/6 dark charcoal fur (use '#cbd5e1' for albino/white)
@@ -138,17 +178,49 @@ function ProceduralMouse() {
             <meshStandardMaterial color={furColor} roughness={0.9} />
           </mesh>
 
-          {/* Snout */}
-          <mesh position={[0.12, -0.015, 0]} rotation={[0, 0, -Math.PI / 2 - 0.08]}>
-            <coneGeometry args={[0.052, 0.13, 20]} />
+          {/* Short tapered snout */}
+          <mesh position={[0.112, -0.016, 0]} rotation={[0, 0, -Math.PI / 2 - 0.08]}>
+            <cylinderGeometry args={[0.022, 0.056, 0.084, 24]} />
+            <meshStandardMaterial color={furColor} roughness={0.9} />
+          </mesh>
+          {/* Rounded muzzle end */}
+          <mesh position={[0.153, -0.02, 0]}>
+            <sphereGeometry args={[0.022, 16, 16]} />
             <meshStandardMaterial color={furColor} roughness={0.9} />
           </mesh>
 
-          {/* Pink nose tip */}
-          <mesh position={[0.182, -0.02, 0]}>
-            <sphereGeometry args={[0.016, 12, 12]} />
+          {/* Small pink nose tip with nostrils */}
+          <mesh position={[0.171, -0.018, 0]} scale={[0.8, 0.85, 1.1]}>
+            <sphereGeometry args={[0.011, 16, 16]} />
             <meshStandardMaterial color={skinColor} roughness={0.4} />
           </mesh>
+          {[-0.006, 0.006].map((z, i) => (
+            <mesh key={`nostril-${i}`} position={[0.179, -0.016, z]}>
+              <sphereGeometry args={[0.0028, 8, 8]} />
+              <meshStandardMaterial color={eyeColor} />
+            </mesh>
+          ))}
+
+          {/* Whisker pads */}
+          {[-1, 1].map((side) => (
+            <mesh
+              key={`pad-${side}`}
+              position={[PAD.x, PAD.y, side * PAD.z]}
+              rotation={[0, side * PAD.tilt, 0]}
+              scale={[1.2, 0.85, PAD.thickness]}
+            >
+              <sphereGeometry args={[PAD.r, 20, 20]} />
+              <meshStandardMaterial color={furColor} roughness={0.95} />
+            </mesh>
+          ))}
+
+          {/* Whiskers rooted on the pads */}
+          {WHISKERS.map((w, i) => (
+            <mesh key={`whisker-${i}`} position={w.position} quaternion={w.quaternion}>
+              <cylinderGeometry args={[0.0003, 0.0012, w.length, 5]} />
+              <meshBasicMaterial color="#cbd5e1" transparent opacity={0.8} />
+            </mesh>
+          ))}
 
           {/* Rounded ears */}
           {[-0.068, 0.068].map((z, i) => (
@@ -175,20 +247,6 @@ function ProceduralMouse() {
               <meshStandardMaterial color={eyeColor} roughness={0.1} metalness={0.2} />
             </mesh>
           ))}
-
-          {/* Whiskers (3 per side) */}
-          {[-1, 1].map((side) =>
-            [-0.18, 0, 0.18].map((angle, j) => (
-              <mesh
-                key={`whisker-${side}-${j}`}
-                position={[0.145, -0.02, side * 0.048]}
-                rotation={[Math.PI / 2 + angle * 0.5, side * 0.2, angle]}
-              >
-                <cylinderGeometry args={[0.0018, 0.0008, 0.14, 6]} />
-                <meshBasicMaterial color="#cbd5e1" transparent opacity={0.75} />
-              </mesh>
-            ))
-          )}
         </group>
 
         {/* Smoothly attached tail */}
@@ -209,6 +267,7 @@ function CameraRig3D({
   elevationDeg,
   azimuthDeg,
   fovMm,
+  adapterMm,
 }: {
   label: string;
   color: string;
@@ -218,7 +277,9 @@ function CameraRig3D({
   elevationDeg: number;
   azimuthDeg: number;
   fovMm: number;
+  adapterMm: number;
 }) {
+  const adapter = mmToScene(adapterMm);
   const lensLength = 0.36;
   const lensCenterZ = lensLength / 2; // front glass sits exactly at local z = 0
 
@@ -246,7 +307,13 @@ function CameraRig3D({
       </mesh>
 
       {/* Camera body behind the lens */}
-      <mesh position={[0, 0, lensLength + 0.215]}>
+      {adapter > 0 && (
+        <mesh position={[0, 0, lensLength + adapter / 2]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.11, 0.11, adapter, 24]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} />
+        </mesh>
+      )}
+      <mesh position={[0, 0, lensLength + adapter + 0.215]}>
         <boxGeometry args={[0.29, 0.29, 0.43]} />
         <meshStandardMaterial color="#1f2937" metalness={0.5} roughness={0.4} />
       </mesh>
@@ -335,7 +402,7 @@ function CameraInlays({
       faceCam.lookAt(faceT.targetVec);
       faceCam.updateProjectionMatrix();
 
-      gl.setViewport(x, faceY, INLAY_W, INLAY_H);
+      gl.setViewport(...fitInlay(x, faceY, faceAspect));
       gl.setScissor(x, faceY, INLAY_W, INLAY_H);
       gl.clear();
       gl.render(scene, faceCam);
@@ -356,7 +423,7 @@ function CameraInlays({
       bodyCam.lookAt(bodyT.targetVec);
       bodyCam.updateProjectionMatrix();
 
-      gl.setViewport(x, bodyY, INLAY_W, INLAY_H);
+      gl.setViewport(...fitInlay(x, bodyY, bodyAspect));
       gl.setScissor(x, bodyY, INLAY_W, INLAY_H);
       gl.clear();
       gl.render(scene, bodyCam);
@@ -437,6 +504,7 @@ function RigScene({
         elevationDeg={state.face.elevationDeg}
         azimuthDeg={state.face.azimuthDeg}
         fovMm={faceM.effectiveFovMm}
+        adapterMm={faceM.mountAdapterMm}
       />
       <CameraRig3D
         label="Body Cam"
@@ -447,6 +515,7 @@ function RigScene({
         elevationDeg={state.body.elevationDeg}
         azimuthDeg={state.body.azimuthDeg}
         fovMm={bodyM.effectiveFovMm}
+        adapterMm={bodyM.mountAdapterMm}
       />
 
       <OrbitControls makeDefault />
@@ -494,8 +563,14 @@ const initialState: RigState = {
   },
 };
 
+const clampState = (s: RigState): RigState => ({
+  ...s,
+  face: clampToLens(s.face, s.modality),
+  body: clampToLens(s.body, s.modality),
+});
+
 export default function App() {
-  const [state, setState] = useState<RigState>(initialState);
+  const [state, setState] = useState<RigState>(() => clampState(initialState));
   const [activeTab, setActiveTab] = useState<'face' | 'body'>('face');
   const [showDisclaimer, setShowDisclaimer] = useState(true);
 
@@ -509,6 +584,9 @@ export default function App() {
   );
 
   const totalBandwidthMBs = faceM.bandwidthMBs + bodyM.bandwidthMBs;
+  const usbLoadMBs =
+    (state.face.camera.interface === 'USB3' ? faceM.bandwidthMBs : 0) +
+    (state.body.camera.interface === 'USB3' ? bodyM.bandwidthMBs : 0);
   const hiFps = Math.max(state.face.fps, state.body.fps);
   const loFps = Math.min(state.face.fps, state.body.fps);
   const nonIntegerRatio = loFps > 0 && hiFps % loFps !== 0;
@@ -539,8 +617,8 @@ export default function App() {
     ...(nonIntegerRatio
       ? [`Frame rates (${state.face.fps} / ${state.body.fps} fps) are not an integer ratio — use a clean divisor (e.g., 100/50 or 120/60) for exact DAQ sync.`]
       : []),
-    ...(totalBandwidthMBs > 380
-      ? [`USB3 load ${totalBandwidthMBs.toFixed(0)} MB/s exceeds single 5 Gbps controller.`]
+    ...(usbLoadMBs > 380
+      ? [`USB3 load ${usbLoadMBs.toFixed(0)} MB/s exceeds single 5 Gbps controller.`]
       : []),
     ...(totalRawMBs > 350
       ? [`Raw pixel rate ${totalRawMBs.toFixed(0)} MB/s (MPix/s): use GPU/NVENC for on-the-fly compression or crop ROI.`]
@@ -550,11 +628,13 @@ export default function App() {
   const activeView = state[activeTab];
   const activeMetrics = activeTab === 'face' ? faceM : bodyM;
   const updateView = (patch: Partial<typeof activeView>) => {
-    setState((prev) => ({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }));
+    setState((prev) => clampState({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }));
   };
 
+  const minFov = minFocusableFovMm(activeView, state.modality);
+
   const updateCustomCamera = (patch: Partial<CameraSpec>) => {
-    const nextCam: CameraSpec = { ...activeView.camera, ...patch, id: 'custom' };
+    const nextCam: CameraSpec = { ...activeView.camera, ...patch, id: 'custom', references: undefined };
     nextCam.pixelPitchUm = Number(((nextCam.sensorWidthMm * 1000) / Math.max(1, nextCam.resX)).toFixed(2));
     updateView({ camera: nextCam });
   };
@@ -635,7 +715,7 @@ export default function App() {
             <select
               style={styles.input}
               value={state.modality}
-              onChange={(e) => setState({ ...state, modality: e.target.value as RigState['modality'] })}
+              onChange={(e) => setState(clampState({ ...state, modality: e.target.value as RigState['modality'] }))}
             >
               <option value="two_photon">2-Photon (920–1040 nm)</option>
               <option value="widefield">Widefield</option>
@@ -696,6 +776,7 @@ export default function App() {
                       sensorHeightMm: activeView.camera.sensorHeightMm,
                       maxFps: activeView.camera.maxFps,
                       pixelPitchUm: activeView.camera.pixelPitchUm,
+                      mount: activeView.camera.mount,
                     },
                   });
                 } else {
@@ -712,6 +793,23 @@ export default function App() {
               <option value="custom">Custom Camera…</option>
             </select>
           </label>
+
+          {/* Published examples for the selected camera */}
+          {activeView.camera.id !== 'custom' && (
+            <details key={activeView.camera.id} style={{ fontSize: 11.5, color: '#94a3b8' }}>
+              <summary style={{ cursor: 'pointer' }}>
+                Published examples ({activeView.camera.references?.length ?? 0})
+              </summary>
+              {activeView.camera.references?.map((r) => (
+                <div key={r.doi} style={{ marginTop: 6 }}>
+                  <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>
+                    {r.authors} ({r.year})
+                  </a>
+                  <div>{r.use}</div>
+                </div>
+              )) ?? <div style={{ marginTop: 6 }}>None confirmed yet.</div>}
+            </details>
+          )}
 
           {/* Custom Camera Specs */}
           {activeView.camera.id === 'custom' && (
@@ -774,6 +872,17 @@ export default function App() {
                   value={activeView.camera.maxFps}
                   onChange={(e) => updateCustomCamera({ maxFps: Math.max(10, Number(e.target.value) || 0) })}
                 />
+              </label>
+              <label style={styles.label}>
+                Lens mount
+                <select
+                  style={styles.input}
+                  value={activeView.camera.mount}
+                  onChange={(e) => updateCustomCamera({ mount: e.target.value as CameraSpec['mount'] })}
+                >
+                  <option value="C">C-mount</option>
+                  <option value="CS">CS-mount (adds 5 mm adapter)</option>
+                </select>
               </label>
               <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
                 Computed pixel pitch: <b>{activeView.camera.pixelPitchUm.toFixed(2)} µm</b>
@@ -858,8 +967,8 @@ export default function App() {
               </span>
               <input
                 type="range"
-                min={15}
-                max={180}
+                min={Math.max(15, minFov)}
+                max={Math.max(180, minFov)}
                 value={activeView.targetFovMm}
                 onChange={(e) => updateView({ targetFovMm: Number(e.target.value) })}
                 style={{ width: '100%' }}
@@ -873,7 +982,7 @@ export default function App() {
               </span>
               <input
                 type="range"
-                min={30}
+                min={activeView.lens.minObjectDistanceMm}
                 max={600}
                 step={5}
                 value={activeView.manualClearanceMm}
@@ -882,6 +991,10 @@ export default function App() {
               />
             </label>
           )}
+
+          <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
+            This lens focuses from {activeView.lens.minObjectDistanceMm} mm, so the smallest FOV here is {minFov} mm.
+          </div>
 
           <label style={styles.label}>
             Frame Rate: <b>{activeView.fps} fps</b> ({(1e6 / activeView.fps).toFixed(0)} µs/frame)
@@ -960,6 +1073,11 @@ export default function App() {
             <div>Body DoF: <b>{bodyM.depthOfFieldMm.toFixed(1)} mm</b></div>
             <div>Face motion blur: <b>{faceM.motionBlurPx.toFixed(2)} px</b></div>
             <div>Body motion blur: <b>{bodyM.motionBlurPx.toFixed(2)} px</b></div>
+            <div>Face depth: <b>{faceM.totalDepthMm.toFixed(0)} mm</b></div>
+            <div>Body depth: <b>{bodyM.totalDepthMm.toFixed(0)} mm</b></div>
+            <div style={{ gridColumn: '1 / -1', color: '#94a3b8', fontSize: 11 }}>
+              Depth = subject to camera rear (distance, lens, CS adapter, body), without cables.
+            </div>
             <div>Face / Body FPS: <b>{state.face.fps} / {state.body.fps} fps</b></div>
           </div>
         </section>
@@ -968,7 +1086,7 @@ export default function App() {
         <section style={styles.card}>
           <div style={styles.sectionTitle}>Throughput & Storage</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 12 }}>
-            <div>USB3 Load: <b>{totalBandwidthMBs.toFixed(0)} MB/s</b></div>
+            <div>USB3 Load: <b>{usbLoadMBs.toFixed(0)} MB/s</b></div>
             <div>Raw Rate: <b>{totalRawMBs.toFixed(0)} MB/s</b></div>
             <div>Est. Raw: <b>{rawGBPerHour.toFixed(0)} GB/h</b></div>
             <div>Est. Lossless: <b>{estLosslessGBPerHour.toFixed(0)} GB/h</b></div>
@@ -1009,7 +1127,7 @@ export default function App() {
           </button>
           <button
             style={{ ...styles.exportBtn, background: '#334155' }}
-            onClick={() => downloadTextFile('materials.csv', generateBomCsv(state, totalBandwidthMBs), 'text/csv')}
+            onClick={() => downloadTextFile('materials.csv', generateBomCsv(state, usbLoadMBs), 'text/csv')}
           >
             <Download size={14} /> Materials CSV
           </button>
