@@ -583,7 +583,7 @@ export default function App() {
     [state.body, state.modality]
   );
 
-  const totalBandwidthMBs = faceM.bandwidthMBs + bodyM.bandwidthMBs;
+  // const totalBandwidthMBs = faceM.bandwidthMBs + bodyM.bandwidthMBs;
   const usbLoadMBs =
     (state.face.camera.interface === 'USB3' ? faceM.bandwidthMBs : 0) +
     (state.body.camera.interface === 'USB3' ? bodyM.bandwidthMBs : 0);
