@@ -202,7 +202,7 @@ export function computeViewMetrics(
     const roiAffected = diagonalMm * roiScale > lens.imageCircleMm + 0.3;
     warnings.push(
       `Lens does not cover the full sensor (${diagonalMm.toFixed(1)} mm diagonal vs ${lens.imageCircleMm} mm image circle). ` +
-        (roiAffected ? 'Expect dark corners at the current ROI.' : 'The current ROI crop stays inside the covered area.')
+        (roiAffected ? 'Expect dark corners at the current ROI.' : 'The current ROI crop stays inside the covered area though.')
     );
   }
 

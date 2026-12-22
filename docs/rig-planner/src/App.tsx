@@ -36,6 +36,19 @@ const CUSTOM_CAMERA_TEMPLATE: CameraSpec = {
   mount: 'C',
 };
 
+const CUSTOM_LENS_TEMPLATE: LensSpec = {
+  id: 'custom',
+  name: 'Custom Lens',
+  focalLengthMm: 25,
+  minFNumber: 1.8,
+  lengthMm: 35,
+  minObjectDistanceMm: 150,
+  imageCircleMm: 11,
+  filterThread: 'Check lens datasheet',
+  sm1Adapter: 'Verify thread adapter',
+  recommendedView: 'face',
+};
+
 const INLAY_W = 220;
 const INLAY_H = 124;
 const INLAY_PAD = 14;
@@ -639,6 +652,14 @@ export default function App() {
     updateView({ camera: nextCam });
   };
 
+  const updateCustomLens = (patch: Partial<LensSpec>) => {
+    const nextLens: LensSpec = { ...activeView.lens, ...patch, id: 'custom' };
+    updateView({
+      lens: nextLens,
+      fNumber: Math.max(nextLens.minFNumber, activeView.fNumber),
+    });
+  };
+
   return (
     <div className="rig-app" style={styles.app}>
       {showDisclaimer && (
@@ -897,12 +918,26 @@ export default function App() {
               style={styles.input}
               value={activeView.lens.id}
               onChange={(e) => {
-                const lens = LENSES.find((l) => l.id === e.target.value);
-                if (lens) {
+                if (e.target.value === 'custom') {
                   updateView({
-                    lens,
-                    fNumber: Math.max(lens.minFNumber, activeView.fNumber),
+                    lens: {
+                      ...CUSTOM_LENS_TEMPLATE,
+                      focalLengthMm: activeView.lens.focalLengthMm,
+                      minFNumber: activeView.lens.minFNumber,
+                      lengthMm: activeView.lens.lengthMm,
+                      minObjectDistanceMm: activeView.lens.minObjectDistanceMm,
+                      imageCircleMm: activeView.lens.imageCircleMm,
+                      recommendedView: activeTab,
+                    },
                   });
+                } else {
+                  const lens = LENSES.find((l) => l.id === e.target.value);
+                  if (lens) {
+                    updateView({
+                      lens,
+                      fNumber: Math.max(lens.minFNumber, activeView.fNumber),
+                    });
+                  }
                 }
               }}
             >
@@ -911,8 +946,77 @@ export default function App() {
                   {l.name}
                 </option>
               ))}
+              <option value="custom">Custom Lens…</option>
             </select>
           </label>
+
+          {/* Custom Lens Specs */}
+          {activeView.lens.id === 'custom' && (
+            <div style={styles.customBox}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                <label style={styles.label}>
+                  Focal length (mm)
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    step={0.5}
+                    style={styles.input}
+                    value={activeView.lens.focalLengthMm}
+                    onChange={(e) => updateCustomLens({ focalLengthMm: Math.max(1, Number(e.target.value) || 1) })}
+                  />
+                </label>
+                <label style={styles.label}>
+                  Min f/#
+                  <input
+                    type="number"
+                    min={0.95}
+                    max={16}
+                    step={0.1}
+                    style={styles.input}
+                    value={activeView.lens.minFNumber}
+                    onChange={(e) => updateCustomLens({ minFNumber: Math.max(0.95, Number(e.target.value) || 0.95) })}
+                  />
+                </label>
+                <label style={styles.label}>
+                  Min focus dist. (mm)
+                  <input
+                    type="number"
+                    min={10}
+                    max={2000}
+                    step={5}
+                    style={styles.input}
+                    value={activeView.lens.minObjectDistanceMm}
+                    onChange={(e) => updateCustomLens({ minObjectDistanceMm: Math.max(10, Number(e.target.value) || 10) })}
+                  />
+                </label>
+                <label style={styles.label}>
+                  Image circle (mm)
+                  <input
+                    type="number"
+                    min={3}
+                    max={45}
+                    step={0.5}
+                    style={styles.input}
+                    value={activeView.lens.imageCircleMm}
+                    onChange={(e) => updateCustomLens({ imageCircleMm: Math.max(3, Number(e.target.value) || 3) })}
+                  />
+                </label>
+              </div>
+              <label style={styles.label}>
+                Lens length (mm)
+                <input
+                  type="number"
+                  min={5}
+                  max={200}
+                  step={0.5}
+                  style={styles.input}
+                  value={activeView.lens.lengthMm}
+                  onChange={(e) => updateCustomLens({ lengthMm: Math.max(5, Number(e.target.value) || 5) })}
+                />
+              </label>
+            </div>
+          )}
 
           {/* Aperture (f/#) Slider */}
           <label style={styles.label}>
