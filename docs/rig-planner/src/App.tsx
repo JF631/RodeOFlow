@@ -703,7 +703,7 @@ export default function App() {
             alt="Logo"
             style={{ width: 22, height: 22, objectFit: 'contain' }}
           />
-          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>RodeOFlow camera setup planer</h1>
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>RodeOFlow camera setup planner</h1>
         </div>
 
         <section style={styles.card}>
@@ -993,7 +993,7 @@ export default function App() {
           )}
 
           <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
-            This lens focuses from {activeView.lens.minObjectDistanceMm} mm, so the smallest FOV here is {minFov} mm.
+            This lens minimal focus distance is {activeView.lens.minObjectDistanceMm} mm, so the smallest FOV here is {minFov} mm.
           </div>
 
           <label style={styles.label}>
